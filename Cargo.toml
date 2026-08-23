@@ -1,0 +1,30 @@
+[package]
+name = "gguf-engine"
+version = "0.1.0"
+edition = "2021"
+authors = ["Staff Systems Engineering"]
+description = "Bare-metal GGUF parser and Q4_0 inference engine, built from scratch."
+
+[[bin]]
+name = "gguf-engine"
+path = "src/main.rs"
+
+[dependencies]
+# Zero-copy file mapping. We never want to `read_to_end()` a multi-GB
+# weights file into a Vec<u8>; we map it and index into it directly.
+memmap2 = "0.9"
+
+# GGUF stores tensor scales and some metadata as IEEE-754 binary16 (f16).
+# Rust has no native f16 type, so we lean on this crate for the bit layout
+# and f16 -> f32 upconversion when we get to the dequant step.
+half = "2.4"
+
+# Explicit, panic-free little-endian primitive reads. GGUF is defined as
+# little-endian on the wire regardless of host architecture, so we never
+# use native `from_ne_bytes` — always LE, always explicit.
+byteorder = "1.5"
+
+[profile.release]
+# We'll eventually want this to run inference at a reasonable clip.
+opt-level = 3
+lto = true
